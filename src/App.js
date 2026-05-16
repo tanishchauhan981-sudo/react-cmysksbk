@@ -1,152 +1,660 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  StatusBar,
+  TouchableOpacity,
+  TextInput,
+  Image,
+  Dimensions,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
-export default function App() {
-  return (
-    <div className="min-h-screen bg-gray-50 text-gray-800 font-sans">
-      {/* Header */}
-      <header className="bg-orange-600 text-white py-6 shadow-md">
-        <h1 className="text-3xl font-bold text-center">Shyam Store</h1>
-        <p className="text-center text-lg">Daily Needs & Pooja Samagri</p>
-      </header>
+const API_KEY = '2e16dfe4da104b7ba8d152815241605'; // OpenWeatherMap API key
 
-      {/* About */}
-      <section className="max-w-4xl mx-auto py-10 px-4">
-        <h2 className="text-2xl font-semibold mb-4 text-center">About Us</h2>
-        <p className="text-center text-lg">
-          Shyam Store provides all daily household essentials along with
-          authentic hawan samagri and pooja items. Your one-stop shop for
-          quality and trust.
-        </p>
-      </section>
+const WeatherDashboard = () => {
+  const [currentWeather, setCurrentWeather] = useState(null);
+  const [forecast, setForecast] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [city, setCity] = useState('London');
+  const [searchInput, setSearchInput] = useState('');
+  const [error, setError] = useState('');
+  const [favorites, setFavorites] = useState(['London', 'New York', 'Tokyo']);
+  const [selectedFavorite, setSelectedFavorite] = useState('London');
 
-      {/* Products */}
-      <section className="bg-white py-10 px-4">
-        <h2 className="text-2xl font-semibold mb-6 text-center">
-          Our Products
-        </h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-          {[
-            {
-              name: 'Agarbatti',
-              img: 'https://via.placeholder.com/200?text=Agarbatti',
-            },
-            { name: 'Ghee', img: 'https://via.placeholder.com/200?text=Ghee' },
-            {
-              name: 'Camphor',
-              img: 'https://via.placeholder.com/200?text=Camphor',
-            },
-            {
-              name: 'Dhoop',
-              img: 'https://via.placeholder.com/200?text=Dhoop',
-            },
-            {
-              name: 'Samagri Pack',
-              img: 'https://via.placeholder.com/200?text=Samagri+Pack',
-            },
-            { name: 'Rice', img: 'https://via.placeholder.com/200?text=Rice' },
-            {
-              name: 'Flour',
-              img: 'https://via.placeholder.com/200?text=Flour',
-            },
-            { name: 'Oil', img: 'https://via.placeholder.com/200?text=Oil' },
-            { name: 'Soap', img: 'https://via.placeholder.com/200?text=Soap' },
-          ].map((item, index) => (
-            <div
-              key={index}
-              className="border rounded-lg shadow-md overflow-hidden"
-            >
-              <img
-                src={item.img}
-                alt={item.name}
-                className="w-full h-40 object-cover"
-              />
-              <div className="p-3 text-center font-medium">{item.name}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+  // Fetch weather data from WeatherAPI
+  const fetchWeather = async (cityName) => {
+    setLoading(true);
+    setError('');
+    try {
+      const currentResponse = await fetch(
+        `https://api.weatherapi.com/v1/current.json?key=${API_KEY}&q=${cityName}&aqi=yes`
+      );
+      const forecastResponse = await fetch(
+        `https://api.weatherapi.com/v1/forecast.json?key=${API_KEY}&q=${cityName}&days=5&aqi=yes`
+      );
 
-      {/* Testimonials */}
-      <section className="py-10 px-4 bg-gray-100">
-        <h2 className="text-2xl font-semibold mb-6 text-center">
-          What Our Customers Say
-        </h2>
-        <div className="max-w-3xl mx-auto grid gap-6 md:grid-cols-2">
-          <div className="p-4 bg-white shadow rounded-lg">
-            <p>
-              "Best shop for all pooja items and household needs. Very
-              reliable!"
-            </p>
-            <span className="block mt-2 font-semibold">– Ramesh Kumar</span>
-          </div>
-          <div className="p-4 bg-white shadow rounded-lg">
-            <p>
-              "Affordable prices and everything available in one place. Highly
-              recommend."
-            </p>
-            <span className="block mt-2 font-semibold">– Sunita Sharma</span>
-          </div>
-        </div>
-      </section>
+      if (!currentResponse.ok || !forecastResponse.ok) {
+        throw new Error('City not found');
+      }
 
-      {/* Contact */}
-      <section className="py-10 px-4 text-center">
-        <h2 className="text-2xl font-semibold mb-4">Contact Us</h2>
-        <p className="mb-2">
-          📞 Phone:{' '}
-          <a href="tel:+919876543210" className="text-orange-600 font-bold">
-            +91 98765 43210
-          </a>
-        </p>
-        <p className="mb-6">
-          📧 Email:{' '}
-          <a href="mailto:shyamstore@email.com" className="text-orange-600">
-            shyamstore@email.com
-          </a>
-        </p>
-        <a
-          href="tel:+919876543210"
-          className="bg-orange-600 text-white px-6 py-3 rounded-full font-bold shadow hover:bg-orange-700"
+      const currentData = await currentResponse.json();
+      const forecastData = await forecastResponse.json();
+
+      setCurrentWeather(currentData);
+      setForecast(forecastData.forecast.forecastday);
+      setCity(cityName);
+      setLoading(false);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  };
+
+  // Initial fetch
+  useEffect(() => {
+    fetchWeather('London');
+  }, []);
+
+  // Handle search
+  const handleSearch = () => {
+    if (searchInput.trim()) {
+      fetchWeather(searchInput);
+      setSearchInput('');
+    }
+  };
+
+  // Handle favorite selection
+  const handleFavorite = (favCity) => {
+    setSelectedFavorite(favCity);
+    fetchWeather(favCity);
+  };
+
+  // Add to favorites
+  const addToFavorites = () => {
+    if (!favorites.includes(city) && city) {
+      setFavorites([...favorites, city]);
+    }
+  };
+
+  if (loading && !currentWeather) {
+    return (
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="large" color="#2196F3" />
+        <Text style={styles.loaderText}>Fetching Weather Data...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.errorContainer}>
+        <Ionicons name="alert-circle" size={60} color="#FF6B6B" />
+        <Text style={styles.errorText}>{error}</Text>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={() => fetchWeather('London')}
         >
-          📞 Call Now
-        </a>
-      </section>
+          <Text style={styles.retryButtonText}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const current = currentWeather?.current;
+  const location = currentWeather?.location;
+
+  return (
+    <ScrollView style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="#1E88E5" />
+
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>🌤️ Weather Dashboard</Text>
+      </View>
+
+      {/* Search Bar */}
+      <View style={styles.searchContainer}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search city..."
+          placeholderTextColor="#999"
+          value={searchInput}
+          onChangeText={setSearchInput}
+          onSubmitEditing={handleSearch}
+        />
+        <TouchableOpacity style={styles.searchButton} onPress={handleSearch}>
+          <Ionicons name="search" size={24} color="#fff" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Current Weather */}
+      {current && location && (
+        <View style={styles.currentWeatherContainer}>
+          <View style={styles.locationHeader}>
+            <View>
+              <Text style={styles.cityName}>
+                {location.name}, {location.country}
+              </Text>
+              <Text style={styles.date}>
+                {new Date(location.localtime).toLocaleDateString('en-US', {
+                  weekday: 'long',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.favoriteButton}
+              onPress={addToFavorites}
+            >
+              <Ionicons
+                name={favorites.includes(city) ? 'star' : 'star-outline'}
+                size={28}
+                color={favorites.includes(city) ? '#FFD700' : '#fff'}
+              />
+            </TouchableOpacity>
+          </View>
+
+          {/* Temperature */}
+          <View style={styles.temperatureSection}>
+            <Image
+              source={{ uri: `https:${current.condition.icon}` }}
+              style={styles.weatherIcon}
+            />
+            <View style={styles.tempContainer}>
+              <Text style={styles.temperature}>{Math.round(current.temp_c)}°C</Text>
+              <Text style={styles.condition}>{current.condition.text}</Text>
+            </View>
+          </View>
+
+          {/* Feels Like */}
+          <Text style={styles.feelsLike}>
+            Feels like {Math.round(current.feelslike_c)}°C
+          </Text>
+
+          {/* Weather Details Grid */}
+          <View style={styles.detailsGrid}>
+            <View style={styles.detailBox}>
+              <Ionicons name="water" size={28} color="#1E88E5" />
+              <Text style={styles.detailLabel}>Humidity</Text>
+              <Text style={styles.detailValue}>{current.humidity}%</Text>
+            </View>
+
+            <View style={styles.detailBox}>
+              <Ionicons name="wind" size={28} color="#1E88E5" />
+              <Text style={styles.detailLabel}>Wind Speed</Text>
+              <Text style={styles.detailValue}>{Math.round(current.wind_kph)} km/h</Text>
+            </View>
+
+            <View style={styles.detailBox}>
+              <Ionicons name="eye" size={28} color="#1E88E5" />
+              <Text style={styles.detailLabel}>Visibility</Text>
+              <Text style={styles.detailValue}>{Math.round(current.vis_km)} km</Text>
+            </View>
+
+            <View style={styles.detailBox}>
+              <Ionicons name="barometer" size={28} color="#1E88E5" />
+              <Text style={styles.detailLabel}>Pressure</Text>
+              <Text style={styles.detailValue}>{current.pressure_mb} mb</Text>
+            </View>
+
+            <View style={styles.detailBox}>
+              <Ionicons name="cloud" size={28} color="#1E88E5" />
+              <Text style={styles.detailLabel}>Cloud Cover</Text>
+              <Text style={styles.detailValue}>{current.cloud}%</Text>
+            </View>
+
+            <View style={styles.detailBox}>
+              <Ionicons name="partly-sunny" size={28} color="#1E88E5" />
+              <Text style={styles.detailLabel}>UV Index</Text>
+              <Text style={styles.detailValue}>{current.uv}</Text>
+            </View>
+          </View>
+
+          {/* Air Quality */}
+          {current.air_quality && (
+            <View style={styles.airQualityContainer}>
+              <Text style={styles.airQualityTitle}>🌍 Air Quality</Text>
+              <View style={styles.aqiRow}>
+                <View style={styles.aqiBox}>
+                  <Text style={styles.aqiLabel}>AQI</Text>
+                  <Text style={styles.aqiValue}>
+                    {Math.round(current.air_quality['us-epa-index'])}
+                  </Text>
+                </View>
+                <View style={styles.aqiBox}>
+                  <Text style={styles.aqiLabel}>PM 2.5</Text>
+                  <Text style={styles.aqiValue}>
+                    {Math.round(current.air_quality.pm2_5)} μg/m³
+                  </Text>
+                </View>
+                <View style={styles.aqiBox}>
+                  <Text style={styles.aqiLabel}>PM 10</Text>
+                  <Text style={styles.aqiValue}>
+                    {Math.round(current.air_quality.pm10)} μg/m³
+                  </Text>
+                </View>
+              </View>
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* Favorites */}
+      {favorites.length > 0 && (
+        <View style={styles.favoritesContainer}>
+          <Text style={styles.favoritesTitle}>⭐ Favorite Cities</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {favorites.map((fav, index) => (
+              <TouchableOpacity
+                key={index}
+                style={[
+                  styles.favoriteCity,
+                  selectedFavorite === fav && styles.favoriteCityActive,
+                ]}
+                onPress={() => handleFavorite(fav)}
+              >
+                <Text
+                  style={[
+                    styles.favoriteCityText,
+                    selectedFavorite === fav && styles.favoriteCityTextActive,
+                  ]}
+                >
+                  {fav}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* 5-Day Forecast */}
+      {forecast.length > 0 && (
+        <View style={styles.forecastContainer}>
+          <Text style={styles.forecastTitle}>📅 5-Day Forecast</Text>
+          {forecast.map((day, index) => (
+            <View key={index} style={styles.forecastDay}>
+              <View style={styles.forecastDayLeft}>
+                <Text style={styles.forecastDate}>
+                  {new Date(day.date).toLocaleDateString('en-US', {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </Text>
+                <Image
+                  source={{ uri: `https:${day.day.condition.icon}` }}
+                  style={styles.forecastIcon}
+                />
+                <Text style={styles.forecastCondition}>
+                  {day.day.condition.text}
+                </Text>
+              </View>
+
+              <View style={styles.forecastDayRight}>
+                <View style={styles.forecastTempBox}>
+                  <Text style={styles.forecastMaxTemp}>
+                    {Math.round(day.day.maxtemp_c)}°
+                  </Text>
+                  <Text style={styles.forecastMinTemp}>
+                    {Math.round(day.day.mintemp_c)}°
+                  </Text>
+                </View>
+
+                <View style={styles.forecastDetailsBox}>
+                  <View style={styles.forecastDetailItem}>
+                    <Ionicons name="water" size={16} color="#1E88E5" />
+                    <Text style={styles.forecastDetailText}>
+                      {day.day.avghumidity}%
+                    </Text>
+                  </View>
+                  <View style={styles.forecastDetailItem}>
+                    <Ionicons name="wind" size={16} color="#1E88E5" />
+                    <Text style={styles.forecastDetailText}>
+                      {Math.round(day.day.maxwind_kph)} km/h
+                    </Text>
+                  </View>
+                  <View style={styles.forecastDetailItem}>
+                    <Ionicons name="raindrop" size={16} color="#1E88E5" />
+                    <Text style={styles.forecastDetailText}>
+                      {Math.round(day.day.daily_chance_of_rain)}%
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
 
       {/* Footer */}
-      <footer className="bg-orange-600 text-white text-center py-4">
-        © {new Date().getFullYear()} Shyam Store. All rights reserved.
-      </footer>
-    </div>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>
+          📍 Weather data powered by WeatherAPI.com
+        </Text>
+        <Text style={styles.footerSubtext}>Last updated: {new Date().toLocaleTimeString()}</Text>
+      </View>
+    </ScrollView>
   );
-}
-{
-  /* Contact */
-}
-<section className="py-10 px-4 text-center">
-  <h2 className="text-2xl font-semibold mb-4">Contact Us</h2>
-  <p className="mb-2">
-    📞 Phone:{' '}
-    <a href="tel:+919876543210" className="text-orange-600 font-bold">
-      +91 98765 43210
-    </a>
-  </p>
-  <p className="mb-6">
-    📧 Email:{' '}
-    <a href="mailto:shyamstore@email.com" className="text-orange-600">
-      shyamstore@email.com
-    </a>
-  </p>
+};
 
-  {/* Transport Notice */}
-  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6 max-w-xl mx-auto">
-    🚫 Currently, <b>no transport or delivery facility</b> is available. Please
-    visit Shyam Store directly to purchase items.
-  </div>
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  loaderContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  loaderText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#666',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  errorText: {
+    fontSize: 18,
+    color: '#FF6B6B',
+    marginTop: 10,
+    marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: '#1E88E5',
+    paddingHorizontal: 30,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  header: {
+    backgroundColor: '#1E88E5',
+    paddingVertical: 20,
+    paddingHorizontal: 15,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    margin: 15,
+    gap: 10,
+  },
+  searchInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    backgroundColor: '#fff',
+    fontSize: 14,
+  },
+  searchButton: {
+    backgroundColor: '#1E88E5',
+    paddingHorizontal: 15,
+    justifyContent: 'center',
+    borderRadius: 8,
+  },
+  currentWeatherContainer: {
+    backgroundColor: '#fff',
+    margin: 15,
+    padding: 20,
+    borderRadius: 12,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+  },
+  locationHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 20,
+  },
+  cityName: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  date: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 4,
+  },
+  favoriteButton: {
+    padding: 8,
+  },
+  temperatureSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  weatherIcon: {
+    width: 100,
+    height: 100,
+    marginRight: 20,
+  },
+  tempContainer: {
+    flex: 1,
+  },
+  temperature: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#1E88E5',
+  },
+  condition: {
+    fontSize: 18,
+    color: '#666',
+    marginTop: 5,
+  },
+  feelsLike: {
+    fontSize: 14,
+    color: '#999',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  detailsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  detailBox: {
+    width: '48%',
+    backgroundColor: '#f9f9f9',
+    padding: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  detailLabel: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 8,
+  },
+  detailValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginTop: 4,
+  },
+  airQualityContainer: {
+    marginTop: 20,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
+  },
+  airQualityTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+  },
+  aqiRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  aqiBox: {
+    flex: 1,
+    backgroundColor: '#f0f7ff',
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    borderLeftWidth: 4,
+    borderLeftColor: '#1E88E5',
+  },
+  aqiLabel: {
+    fontSize: 12,
+    color: '#999',
+  },
+  aqiValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1E88E5',
+    marginTop: 4,
+  },
+  favoritesContainer: {
+    marginHorizontal: 15,
+    marginBottom: 20,
+  },
+  favoritesTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 10,
+  },
+  favoriteCity: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  favoriteCityActive: {
+    backgroundColor: '#1E88E5',
+    borderColor: '#1E88E5',
+  },
+  favoriteCityText: {
+    fontSize: 14,
+    color: '#333',
+    fontWeight: '500',
+  },
+  favoriteCityTextActive: {
+    color: '#fff',
+  },
+  forecastContainer: {
+    backgroundColor: '#fff',
+    margin: 15,
+    padding: 15,
+    borderRadius: 12,
+    elevation: 3,
+    marginBottom: 20,
+  },
+  forecastTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 15,
+  },
+  forecastDay: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  forecastDayLeft: {
+    alignItems: 'center',
+    width: '30%',
+  },
+  forecastDate: {
+    fontSize: 12,
+    color: '#999',
+    marginBottom: 5,
+  },
+  forecastIcon: {
+    width: 40,
+    height: 40,
+    marginVertical: 5,
+  },
+  forecastCondition: {
+    fontSize: 11,
+    color: '#666',
+    marginTop: 5,
+  },
+  forecastDayRight: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  forecastTempBox: {
+    alignItems: 'center',
+    marginLeft: 15,
+  },
+  forecastMaxTemp: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1E88E5',
+  },
+  forecastMinTemp: {
+    fontSize: 14,
+    color: '#999',
+    marginTop: 2,
+  },
+  forecastDetailsBox: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginLeft: 15,
+  },
+  forecastDetailItem: {
+    alignItems: 'center',
+  },
+  forecastDetailText: {
+    fontSize: 11,
+    color: '#666',
+    marginTop: 4,
+  },
+  footer: {
+    backgroundColor: '#f0f0f0',
+    paddingVertical: 15,
+    paddingHorizontal: 15,
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
+  },
+  footerText: {
+    fontSize: 12,
+    color: '#666',
+  },
+  footerSubtext: {
+    fontSize: 11,
+    color: '#999',
+    marginTop: 5,
+  },
+});
 
-  <a
-    href="tel:+919876543210"
-    className="bg-orange-600 text-white px-6 py-3 rounded-full font-bold shadow hover:bg-orange-700"
-  >
-    📞 Call Now
-  </a>
-</section>;
+export default WeatherDashboard;
